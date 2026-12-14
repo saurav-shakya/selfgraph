@@ -141,6 +141,25 @@ def test_bad_commit_options_raise_with_their_field(repo, tmp_path):
         run(g.code.commits(tmp_path / "missing"))
 
 
+def test_a_bad_revision_gives_the_same_message_on_every_run(repo):
+    root, _, _ = repo
+    g = indexed()
+    messages = []
+    for _ in range(2):
+        with pytest.raises(ValidationError) as caught:
+            run(g.code.commits(root, revisions="nope"))
+        messages.append(str(caught.value))
+    assert (
+        messages[0]
+        == messages[1]
+        == (
+            "git log --format=%x1e<marker>%x00%H%x00%P%x00%an%x00%cI%x00%B%x00<marker>%x00 --max-count=100 --raw "
+            "--no-abbrev --patch --unified=0 --no-renames --relative --diff-merges=first-parent --no-color "
+            "--no-ext-diff --no-textconv nope -- . failed: fatal: bad revision 'nope'"
+        )
+    )
+
+
 def test_a_root_outside_git_gives_a_code_root_error(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
